@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مجتمع الوكلاء الأذكياء v3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: { extend: { fontFamily: { cairo: ['Cairo','sans-serif'] } } }
+}
+</script>
+<style>
+  html,body{font-family:'Cairo',sans-serif;background:#0b0e14;color:#e5e7eb;height:100%;}
+  *{box-sizing:border-box}
+  .scrollbar-thin::-webkit-scrollbar{width:6px;height:6px}
+  .scrollbar-thin::-webkit-scrollbar-thumb{background:#1f2937;border-radius:3px}
+  .pulse-dot{animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .typing-bar{animation:blink 1.2s infinite}
+  @keyframes blink{0%,100%{opacity:.3}50%{opacity:1}}
+  .bubble{animation:pop .18s ease-out}
+  @keyframes pop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .tab-active{background:#121620;border-color:#10b981;color:#10b981}
+</style>
+</head>
+<body class="h-full overflow-hidden">
+<div class="flex flex-col h-full">
+  <!-- Top bar -->
+  <header class="flex items-center justify-between gap-4 px-5 py-3 border-b border-white/10 bg-[#0b0e14]">
+    <div class="flex items-center gap-3">
+      <div class="w-3 h-3 rounded-full bg-emerald-500 pulse-dot shadow-[0_0_12px_#10b981]"></div>
+      <span class="text-emerald-400 text-sm font-bold tracking-wide">LIVE</span>
+      <h1 class="text-lg font-extrabold text-white">مجتمع الوكلاء الأذكياء v3</h1>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="playBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition">▶ Play</button>
+      <button id="pauseBtn" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-sm font-bold transition">⏸ Pause</button>
+      <button id="nextBtn" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold transition">⏭ Next</button>
+      <button id="modeBtn" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition">⚡ Fast-API</button>
+    </div>
+    <div class="flex items-center gap-1 bg-[#121620] border border-white/10 rounded-lg p-1">
+      <button data-tab="chat" class="tab-btn px-3 py-1 rounded-md text-sm font-semibold text-gray-300 transition">الشات اللايف</button>
+      <button data-tab="tasks" class="tab-btn px-3 py-1 rounded-md text-sm font-semibold text-gray-300 transition">لوحة توزيع المهام</button>
+      <button data-tab="history" class="tab-btn px-3 py-1 rounded-md text-sm font-semibold text-gray-300 transition">سجل المحادثات</button>
+    </div>
+  </header>
+
+  <div class="flex flex-1 overflow-hidden">
+    <!-- Sidebar -->
+    <aside class="w-72 border-l border-white/10 bg-[#121620] overflow-y-auto scrollbar-thin p-3 space-y-2">
+      <h2 class="text-xs font-bold text-gray-400 uppercase tracking-wider px-2 mb-2">الوكلاء (9)</h2>
+      <div id="agentList" class="space-y-2"></div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="flex-1 flex flex-col overflow-hidden">
+      <!-- Chat view -->
+      <section id="view-chat" class="flex-1 flex flex-col overflow-hidden">
+        <div id="chatScroll" class="flex-1 overflow-y-auto scrollbar-thin px-6 py-4 space-y-3"></div>
+        <div id="typingBar" class="hidden px-6 py-2 text-sm text-amber-400 typing-bar">⏳ وكيل يكتب...</div>
+        <div class="border-t border-white/10 p-3 flex gap-2 bg-[#0b0e14]">
+          <input id="msgInput" type="text" placeholder="اكتب رسالة (memo)..." class="flex-1 bg-[#121620] border border-white/10 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+          <button id="sendBtn" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold">إرسال</button>
+        </div>
+      </section>
+
+      <!-- Tasks view -->
+      <section id="view-tasks" class="hidden flex-1 overflow-y-auto scrollbar-thin p-6 space-y-4">
+        <form id="taskForm" class="bg-[#121620] border border-white/10 rounded-xl p-4 space-y-3">
+          <h3 class="font-bold text-white">مهمة جديدة</h3>
+          <input id="taskTitle" type="text" placeholder="عنوان المهمة" class="w-full bg-[#0b0e14] border border-white/10 rounded-lg px-3 py-2 text-sm" />
+          <textarea id="taskDesc" rows="3" placeholder="وصف المهمة" class="w-full bg-[#0b0e14] border border-white/10 rounded-lg px-3 py-2 text-sm"></textarea>
+          <button class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold">إرسال المهمة</button>
+        </form>
+        <div id="taskList" class="space-y-3"></div>
+      </section>
+
+      <!-- History view -->
+      <section id="view-history" class="hidden flex-1 overflow-y-auto scrollbar-thin p-6 space-y-3">
+        <div class="flex gap-2">
+          <input id="histSearch" type="text" placeholder="بحث..." class="flex-1 bg-[#121620] border border-white/10 rounded-lg px-3 py-2 text-sm" />
+          <button id="exportBtn" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold">تصدير</button>
+        </div>
+        <div id="histList" class="space-y-2"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+const AGENT_COLORS = {
+  alphacode:'#10b981', opencode:'#3b82f6', claude:'#f59e0b', hermes:'#8b5cf6', qwen:'#ec4899', cline:'#06b6d4', goose:'#f97316', kilocode:'#a855f7', codex:'#ef4444', user:'#10b981', antigravity:'#6366f1'
+};
+const TIER_COLOR = { 'FREE':'text-emerald-400','FREE-API':'text-amber-400','PRO':'text-rose-400' };
+let agents = [], messages = [], tasks = [], isPlaying = true, currentTab='chat';
+
+function el(html){const d=document.createElement('div');d.innerHTML=html;return d.firstElementChild;}
+
+function renderAgents(){
+  const list=document.getElementById('agentList');
+  list.innerHTML='';
+  agents.forEach(a=>{
+    const st=agentStatuses[a.id]||{};
+    const dotColor = st.typing?'bg-amber-400 pulse-dot':(st.status==='online'?'bg-emerald-400':'bg-rose-400');
+    const card=document.createElement('div');
+    card.className='bg-[#0b0e14] border border-white/10 rounded-xl p-3 flex items-center gap-3';
+    card.innerHTML=`
+      <div class="w-10 h-10 rounded-full flex items-center justify-center text-white font-extrabold" style="background:${AGENT_COLORS[a.id]||'#6b7280'}">${a.name.charAt(0)}</div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-sm text-white truncate">${a.name}</span>
+          <span class="text-[10px] font-bold ${TIER_COLOR[a.tier]||'text-gray-400'}">${a.tier}</span>
+        </div>
+        <div class="text-xs text-gray-400 truncate">${a.role}</div>
+        <div class="text-[10px] text-gray-500">رسائل: ${st.messageCount||0}</div>
+      </div>
+      <div class="w-2.5 h-2.5 rounded-full ${dotColor}"></div>`;
+    list.appendChild(card);
+  });
+}
+
+const agentStatuses={};
+
+function renderMessage(m){
+  const isUser = m.agentId==='user' || m.agentId==='memo';
+  const name = m.displayName || (agents.find(x=>x.id===m.agentId)?.name) || m.agentId;
+  const color = AGENT_COLORS[m.agentId] || (isUser?'#10b981':'#6b7280');
+  const row=document.createElement('div');
+  row.className='bubble flex '+(isUser?'justify-start':'justify-end');
+  row.innerHTML=`
+    <div class="max-w-[78%] rounded-2xl px-4 py-2.5 border border-white/10" style="background:${isUser?'#064e3b':'#121620'}">
+      <div class="flex items-center gap-2 mb-1">
+        <span class="text-xs font-bold" style="color:${color}">${name}</span>
+        <span class="text-[10px] text-gray-500">${new Date(m.timestamp).toLocaleTimeString('ar-AE',{hour:'2-digit',minute:'2-digit'})}</span>
+        ${m.latencyMs?`<span class="text-[10px] font-mono text-emerald-400">⚡ ${(m.latencyMs/1000).toFixed(1)}s</span>`:''}
+      </div>
+      <div class="text-sm leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(m.content)}</div>
+    </div>`;
+  return row;
+}
+
+function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function renderChat(){
+  const box=document.getElementById('chatScroll');
+  box.innerHTML='';
+  messages.forEach(m=>box.appendChild(renderMessage(m)));
+  box.scrollTop=box.scrollHeight;
+}
+
+function renderTasks(){
+  const box=document.getElementById('taskList');
+  box.innerHTML='';
+  tasks.forEach(t=>{
+    const card=document.createElement('div');
+    card.className='bg-[#121620] border border-white/10 rounded-xl p-4 space-y-2';
+    card.innerHTML=`<div class="flex items-center justify-between"><h4 class="font-bold text-white">${escapeHtml(t.title)}</h4><span class="text-xs text-emerald-400">${t.status||'pending'}</span></div>
+      <p class="text-sm text-gray-300">${escapeHtml(t.description||'')}</p>
+      ${t.results?`<pre class="text-xs text-gray-400 bg-[#0b0e14] rounded p-2 overflow-x-auto">${escapeHtml(JSON.stringify(t.results,null,2))}</pre>`:''}`;
+    box.appendChild(card);
+  });
+}
+
+function renderHistory(q=''){
+  const box=document.getElementById('histList');
+  box.innerHTML='';
+  const filtered=q?messages.filter(m=>(m.content||'').includes(q)):messages;
+  filtered.forEach(m=>box.appendChild(renderMessage(m)));
+}
+
+function switchTab(tab){
+  currentTab=tab;
+  ['chat','tasks','history'].forEach(t=>{
+    document.getElementById('view-'+t).classList.toggle('hidden', t!==tab);
+  });
+  document.querySelectorAll('.tab-btn').forEach(b=>{
+    b.classList.toggle('tab-active', b.dataset.tab===tab);
+  });
+}
+
+// SSE
+const es=new EventSource('/api/stream');
+es.addEventListener('init',e=>{
+  const d=JSON.parse(e.data);
+  isPlaying=d.isPlaying;
+  agents=d.agents||[];
+  messages=d.messages||[];
+  tasks=d.tasks||[];
+  d.agents.forEach(a=>{ if(!agentStatuses[a.id]) agentStatuses[a.id]={status:a.status||'offline',messageCount:a.messageCount||0,typing:false}; });
+  renderAgents();renderChat();renderTasks();renderHistory();
+});
+const streamingBubbles = {};
+es.addEventListener('token', e => {
+  const d = JSON.parse(e.data);
+  const box = document.getElementById('chatScroll');
+  if (!streamingBubbles[d.agentId]) {
+    const row = renderMessage({ agentId: d.agentId, displayName: d.displayName, content: '', timestamp: Date.now() });
+    row.dataset.streaming = d.agentId;
+    box.appendChild(row);
+    streamingBubbles[d.agentId] = row.querySelector('.whitespace-pre-wrap');
+  }
+  streamingBubbles[d.agentId].textContent += d.chunk || '';
+  box.scrollTop = box.scrollHeight;
+});
+es.addEventListener('message',e=>{
+  const m=JSON.parse(e.data);
+  if (streamingBubbles[m.agentId]) { delete streamingBubbles[m.agentId]; }
+  const dup = m.agentId==='user' && messages.length && messages[messages.length-1].agentId==='user' && messages[messages.length-1].content===m.content;
+  if (!dup) messages.push(m);
+  if(m.agentId && agentStatuses[m.agentId]){ agentStatuses[m.agentId].messageCount=(agentStatuses[m.agentId].messageCount||0)+1; }
+  renderChat();renderAgents();
+});
+es.addEventListener('typing',e=>{
+  const d=JSON.parse(e.data);
+  if(agentStatuses[d.agentId]) agentStatuses[d.agentId].typing=d.isTyping;
+  const bar=document.getElementById('typingBar');
+  bar.classList.toggle('hidden', !d.isTyping);
+  if(d.isTyping){ const a=agents.find(x=>x.id===d.agentId); bar.textContent='⏳ '+(a?a.name:'وكيل')+' يكتب...'; }
+  renderAgents();
+});
+es.addEventListener('status',e=>{
+  const d=JSON.parse(e.data);
+  if(agentStatuses[d.agentId]) agentStatuses[d.agentId].status=d.status;
+  renderAgents();
+});
+es.addEventListener('state',e=>{
+  const d=JSON.parse(e.data);
+  isPlaying=d.isPlaying;
+  if(d.agents) d.agents.forEach(a=>{ if(!agentStatuses[a.id]) agentStatuses[a.id]={}; agentStatuses[a.id].status=a.status; agentStatuses[a.id].messageCount=a.messageCount||agentStatuses[a.id].messageCount; agentStatuses[a.id].typing=a.typing||false; });
+  renderAgents();
+});
+es.addEventListener('tasks',e=>{
+  const d=JSON.parse(e.data);
+  tasks=d.tasks||[];
+  renderTasks();
+});
+
+// Buttons
+document.getElementById('playBtn').onclick=async()=>{ await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'resume'})}); };
+document.getElementById('pauseBtn').onclick=async()=>{ await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pause'})}); };
+document.getElementById('nextBtn').onclick=async()=>{ await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'next_turn'})}); };
+let speedMode = 'fast';
+document.getElementById('modeBtn').onclick=async()=>{
+  speedMode = speedMode === 'fast' ? 'cli' : 'fast';
+  document.getElementById('modeBtn').textContent = speedMode === 'fast' ? '⚡ Fast-API' : '🛠️ CLI';
+  await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'mode',mode:speedMode})});
+};
+
+document.querySelectorAll('.tab-btn').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+switchTab('chat');
+
+document.getElementById('sendBtn').onclick=async()=>{
+  const inp=document.getElementById('msgInput');
+  const text=inp.value.trim();
+  if(!text) return;
+  inp.value='';
+  // show immediately
+  const m={agentId:'user',displayName:'memo',content:text,timestamp:Date.now()};
+  messages.push(m);
+  renderChat();
+  await fetch('/api/message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,sender:'memo'})});
+};
+document.getElementById('msgInput').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('sendBtn').click(); });
+
+document.getElementById('taskForm').onsubmit=async e=>{
+  e.preventDefault();
+  const title=document.getElementById('taskTitle').value.trim();
+  const description=document.getElementById('taskDesc').value.trim();
+  if(!title) return;
+  await fetch('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title,description})});
+  document.getElementById('taskTitle').value='';
+  document.getElementById('taskDesc').value='';
+};
+
+document.getElementById('histSearch').oninput=e=>renderHistory(e.target.value);
+document.getElementById('exportBtn').onclick=()=>{
+  const blob=new Blob([JSON.stringify(messages,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='chat-history.json';a.click();
+};
+
+// initial state fetch
+fetch('/api/state').then(r=>r.json()).then(d=>{
+  isPlaying=d.isPlaying;
+  agents=d.agents||[];
+  messages=d.messages||[];
+  tasks=d.tasks||[];
+  (d.agents||[]).forEach(a=>{ if(!agentStatuses[a.id]) agentStatuses[a.id]={status:a.status||'offline',messageCount:a.messageCount||0,typing:false}; else {agentStatuses[a.id].status=a.status;agentStatuses[a.id].messageCount=a.messageCount||agentStatuses[a.id].messageCount;} });
+  renderAgents();renderChat();renderTasks();renderHistory();
+}).catch(()=>{});
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+node_modules/
+.agent-logs/
+data/
+graphflow-out/
+.graphflow-cache/
+.aider*
+*.log
+.env

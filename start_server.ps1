@@ -1,0 +1,2 @@
+$proc = Start-Process -FilePath "C:\Program Files\nodejs\node.exe" -ArgumentList "C:\Users\memo\.gemini\antigravity\scratch\agent-community\server.js" -PassThru
+Write-Host "Server started with PID $($proc.Id)"
